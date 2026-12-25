@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShrinkIt — Local Image Compressor &amp; Format Converter</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #13171d;
+      --surface-2: #1a2029;
+      --border: #252c38;
+      --text: #e8ecf1;
+      --muted: #8b95a5;
+      --accent: #4f8cff;
+      --accent-hover: #6aa0ff;
+      --danger: #ff5d6c;
+      --ok: #3ddc97;
+      --warn: #f5b942;
+      --radius: 14px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --border: #d7dee8;
+      --text: #14181f;
+      --muted: #596577;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #059669;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 20px 72px;
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ok);
+      background: rgba(61, 220, 151, 0.12);
+      border: 1px solid rgba(61, 220, 151, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    header { text-align: center; margin-bottom: 24px; }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    .dropzone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 38px 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .dropzone-icon { font-size: 32px; margin-bottom: 8px; }
+    .dropzone h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+    .dropzone p { color: var(--muted); font-size: 13.5px; }
+
+    #fileInput { display: none; }
+
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-top: 18px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .control-box { display: flex; flex-direction: column; gap: 6px; }
+    .control-box label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    select:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+    .slider-wrap { display: flex; align-items: center; gap: 10px; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: rgba(61, 220, 151, 0.14);
+      color: var(--ok);
+      border-color: rgba(61, 220, 151, 0.35);
+    }
+    .btn-secondary:hover { background: rgba(61, 220, 151, 0.22); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    .summary-bar {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13.5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .summary-bar.visible { display: flex; }
+
+    .saved-badge { color: var(--ok); font-weight: 700; }
+    .grown-badge { color: var(--warn); font-weight: 700; }
+
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .item-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+
+    .item-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+    .thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 18px;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+
+    .item-stats {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toast {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.success {
+      background: rgba(61, 220, 151, 0.12);
+      border: 1px solid rgba(61, 220, 151, 0.35);
+      color: var(--ok);
+    }
+    .toast.error {
+      background: rgba(255, 93, 108, 0.12);
+      border: 1px solid rgba(255, 93, 108, 0.35);
+      color: var(--danger);
+    }
+    .toast.info {
+      background: rgba(79, 140, 255, 0.12);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+      color: var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="badge">● 100% Local · Zero Server Uploads</div>
+      <button class="btn-ghost" id="themeBtn" type="button">☀️ Light Mode</button>
+    </div>
+
+    <header>
+      <h1>ShrinkIt</h1>
+      <p>Batch compress, resize, and convert images (JPEG, PNG, WebP, and HEIC) locally in your browser with before/after size stats and one-click ZIP export.</p>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-icon">🗜️</div>
+      <h2>Drop images here, or click to browse</h2>
+      <p>Supports JPEG, PNG, WebP, GIF, and HEIC/HEIF—processed locally in memory.</p>
+      <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" />
+    </div>
+
+    <div class="controls-card">
+      <div class="controls-grid">
+        <div class="control-box">
+          <label for="formatSelect">Output Format</label>
+          <select id="formatSelect">
+            <option value="image/jpeg" data-ext=".jpg">JPEG (.jpg)</option>
+            <option value="image/webp" data-ext=".webp">WebP (.webp)</option>
+            <option value="image/png" data-ext=".png">PNG (.png)</option>
+          </select>
+        </div>
+
+        <div class="control-box">
+          <label for="qualityRange">Quality (JPEG / WebP)</label>
+          <div class="slider-wrap">
+            <input id="qualityRange" type="range" min="10" max="100" value="80" />
+            <span class="slider-val" id="qualityVal">80%</span>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <label for="maxWidthInput">Max Width (px, optional)</label>
+          <input id="maxWidthInput" type="number" min="64" max="12000" placeholder="Keep original width" />
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <div class="btn-group">
+          <button class="btn-primary" id="processBtn" type="button" disabled>Compress &amp; Convert All</button>
+          <button class="btn-secondary" id="zipBtn" type="button" disabled>📦 Download All as ZIP</button>
+        </div>
+        <button class="btn-ghost" id="clearBtn" type="button">Clear Queue</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="summary-bar" id="summaryBar">
+      <div id="summaryText">No files processed yet.</div>
+      <div id="summarySavings"></div>
+    </div>
+
+    <div class="results-list" id="resultsList"></div>
+
+    <footer>
+      ShrinkIt runs locally in your browser using HTML5 Canvas, JSZip, and heic2any. Re-encoding through Canvas also strips embedded EXIF/GPS metadata.
+    </footer>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const formatSelect = document.getElementById('formatSelect');
+    const qualityRange = document.getElementById('qualityRange');
+    const qualityVal = document.getElementById('qualityVal');
+    const maxWidthInput = document.getElementById('maxWidthInput');
+    const processBtn = document.getElementById('processBtn');
+    const zipBtn = document.getElementById('zipBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const summaryBar = document.getElementById('summaryBar');
+    const summaryText = document.getElementById('summaryText');
+    const summarySavings = document.getElementById('summarySavings');
+    const resultsList = document.getElementById('resultsList');
+    const toast = document.getElementById('toast');
+    const themeBtn = document.getElementById('themeBtn');
+
+    let queue = []; // { file, origBytes, outBlob, outName, width, height, previewUrl }
+
+    function showToast(msg, type = 'info') {
+      toast.textContent = msg;
+      toast.className = 'toast show ' + type;
+    }
+
+    function formatBytes(b) {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+      return (b / 1048576).toFixed(2) + ' MB';
+    }
+
+    function baseNameNoExt(name) {
+      const idx = name.lastIndexOf('.');
+      return idx === -1 ? name : name.slice(0, idx);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function isHeic(file) {
+      return /\.(heic|heif)$/i.test(file.name) || /image\/heic|image\/heif/i.test(file.type);
+    }
+
+    async function decodeToImage(file) {
+      let sourceBlob = file;
+      if (isHeic(file) && typeof window.heic2any === 'function') {
+        const converted = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+        sourceBlob = Array.isArray(converted) ? converted[0] : converted;
+      }
+
+      const url = URL.createObjectURL(sourceBlob);
+      const img = new Image();
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = rej;
+        img.src = url;
+      });
+      return { img, url };
+    }
+
+    function renderList() {
+      if (!queue.length) {
+        resultsList.innerHTML = '';
+        summaryBar.classList.remove('visible');
+        processBtn.disabled = true;
+        zipBtn.disabled = true;
+        return;
+      }
+
+      processBtn.disabled = false;
+      const doneItems = queue.filter((q) => q.outBlob);
+      zipBtn.disabled = doneItems.length === 0;
+
+      if (doneItems.length > 0) {
+        const totalOrig = doneItems.reduce((acc, item) => acc + item.origBytes, 0);
+        const totalOut = doneItems.reduce((acc, item) => acc + item.outBlob.size, 0);
+        const diff = totalOrig - totalOut;
+        const pct = totalOrig > 0 ? ((diff / totalOrig) * 100).toFixed(1) : '0.0';
+
+        summaryBar.classList.add('visible');
+        summaryText.textContent = `Processed ${doneItems.length} of ${queue.length} image(s) · ${formatBytes(totalOrig)} → ${formatBytes(totalOut)}`;
+        if (diff >= 0) {
+          summarySavings.innerHTML = `<span class="saved-badge">↓ Saved ${formatBytes(diff)} (${pct}%)</span>`;
+        } else {
+          summarySavings.innerHTML = `<span class="grown-badge">↑ +${formatBytes(Math.abs(diff))} (${Math.abs(pct)}% larger)</span>`;
+        }
+      } else {
+        summaryBar.classList.remove('visible');
+      }
+
+      resultsList.innerHTML = queue.map((item, idx) => {
+        const thumbHtml = item.previewUrl
+          ? `<img src="${item.previewUrl}" alt="preview" />`
+          : '🖼️';
+
+        let statsText = `Original: ${formatBytes(item.origBytes)} · Waiting to process`;
+        if (item.outBlob) {
+          const delta = item.origBytes - item.outBlob.size;
+          const pct = item.origBytes > 0 ? ((delta / item.origBytes) * 100).toFixed(1) : '0.0';
+          const deltaLabel = delta >= 0 ? `-${pct}%` : `+${Math.abs(pct)}%`;
+          statsText = `${formatBytes(item.origBytes)} → ${formatBytes(item.outBlob.size)} (${deltaLabel}) · ${item.width}×${item.height}px`;
+        }
+
+        const dlBtn = item.outBlob
+          ? `<button class="btn-secondary" type="button" onclick="downloadSingle(${idx})">Download</button>`
+          : '';
+
+        return `
+          <div class="item-card">
+            <div class="item-left">
+              <div class="thumb">${thumbHtml}</div>
+              <div>
+                <div class="item-title">${escapeHtml(item.outBlob ? item.outName : item.file.name)}</div>
+                <div class="item-stats">${escapeHtml(statsText)}</div>
+              </div>
+            </div>
+            <div class="btn-group">${dlBtn}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.downloadSingle = (idx) => {
+      const item = queue[idx];
+      if (item && item.outBlob) {
+        triggerDownload(item.outBlob, item.outName);
+      }
+    };
+
+    function addFiles(files) {
+      const list = Array.from(files || []);
+      if (!list.length) return;
+      for (const f of list) {
+        queue.push({
+          file: f,
+          origBytes: f.size,
+          outBlob: null,
+          outName: '',
+          width: 0,
+          height: 0,
+          previewUrl: ''
+        });
+      }
+      renderList();
+    }
+
+    processBtn.addEventListener('click', async () => {
+      if (!queue.length) return;
+      processBtn.disabled = true;
+      processBtn.textContent = 'Processing...';
+
+      const mime = formatSelect.value;
+      const ext = formatSelect.selectedOptions[0].dataset.ext;
+      const quality = Number(qualityRange.value) / 100;
+      const maxW = parseInt(maxWidthInput.value, 10);
+
+      let okCount = 0;
+      for (const item of queue) {
+        try {
+          const { img, url } = await decodeToImage(item.file);
+          let targetW = img.naturalWidth;
+          let targetH = img.naturalHeight;
+
+          if (!Number.isNaN(maxW) && maxW > 0 && targetW > maxW) {
+            targetH = Math.round((targetH * maxW) / targetW);
+            targetW = maxW;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (mime === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+          }
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          URL.revokeObjectURL(url);
+
+          const blob = await new Promise((res) => {
+            canvas.toBlob(res, mime, mime === 'image/png' ? undefined : quality);
+          });
+
+          if (blob) {
+            item.outBlob = blob;
+            item.outName = `${baseNameNoExt(item.file.name)}-shrunk${ext}`;
+            item.width = targetW;
+            item.height = targetH;
+            item.previewUrl = URL.createObjectURL(blob);
+            okCount++;
+          }
+        } catch {
+          // Leave failed item un-processed
+        }
+      }
+
+      renderList();
+      processBtn.disabled = false;
+      processBtn.textContent = 'Compress & Convert All';
+      if (okCount > 0) {
+        showToast(`Processed ${okCount} image(s) locally.`, 'success');
+      } else {
+        showToast('Could not decode or convert the selected images.', 'error');
+      }
+    });
+
+    zipBtn.addEventListener('click', async () => {
+      const done = queue.filter((q) => q.outBlob);
+      if (!done.length) return;
+      zipBtn.disabled = true;
+      zipBtn.textContent = 'Building ZIP...';
+
+      try {
+        const zip = new JSZip();
+        for (const item of done) {
+          zip.file(item.outName, await item.outBlob.arrayBuffer());
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, 'shrinkit-images.zip');
+        showToast(`Downloaded shrinkit-images.zip (${done.length} file(s), ${formatBytes(zipBlob.size)}).`, 'success');
+      } catch {
+        showToast('Could not create ZIP archive.', 'error');
+      } finally {
+        zipBtn.disabled = false;
+        zipBtn.textContent = '📦 Download All as ZIP';
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      queue = [];
+      fileInput.value = '';
+      renderList();
+      toast.className = 'toast';
+    });
+
+    qualityRange.addEventListener('input', () => {
+      qualityVal.textContent = `${qualityRange.value}%`;
+    });
+
+    themeBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+    });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      addFiles(e.dataTransfer.files);
+    });
+  </script>
+</body>
+</html>
