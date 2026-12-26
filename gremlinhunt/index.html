@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GremlinHunt</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  textarea{width:100%;height:170px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:12px;box-sizing:border-box;font-family:ui-monospace,monospace}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin:10px 8px 10px 0}
+  .log{background:#1e293b;padding:12px;border-radius:8px;font-family:ui-monospace,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<h2>GremlinHunt — Hidden Character Inspector</h2>
+<textarea id="txt" placeholder="Paste suspicious text here..."></textarea>
+<button id="clean">Clean Gremlins</button>
+<button id="copy">Copy Clean Text</button>
+<div id="report" class="log"></div>
+<script>
+const txt=document.getElementById('txt'),report=document.getElementById('report');
+const hiddenRx=/[\u00A0\u200B-\u200F\uFEFF]/;
+function scan(){
+  const found=[];
+  [...txt.value].forEach((ch,i)=>{
+    const code=ch.charCodeAt(0);
+    if(hiddenRx.test(ch)||code>127)found.push(`pos ${i}: '${ch}' (U+${code.toString(16).toUpperCase().padStart(4,'0')})`);
+  });
+  report.textContent=found.length?`Found ${found.length} non-ASCII/hidden chars:\n`+found.slice(0,50).join('\n'):'No non-ASCII or hidden gremlin characters detected.';
+}
+document.getElementById('clean').onclick=()=>{
+  txt.value=txt.value
+    .replace(/[\u2018\u2019]/g,"'")
+    .replace(/[\u201C\u201D]/g,'"')
+    .replace(/\u00A0/g,' ')
+    .replace(/[\u200B-\u200F\uFEFF]/g,'');
+  scan();
+};
+document.getElementById('copy').onclick=()=>navigator.clipboard.writeText(txt.value);
+txt.oninput=scan;
+scan();
+</script>
+</body></html>
