@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SquintCheck</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#1e293b;padding:12px;border-radius:10px;margin-bottom:16px}
+  .stage{position:relative;display:inline-block;max-width:100%}
+  .stage img{display:block;max-width:100%;max-height:75vh;border-radius:8px}
+  .grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none;opacity:0}
+  .grid.on{opacity:1}
+  .grid span{border:1px solid rgba(56,189,248,.65)}
+</style>
+</head>
+<body>
+<h2>SquintCheck — Visual Hierarchy Tester</h2>
+<div class="controls">
+  <input id="file" type="file" accept="image/*">
+  <label>Squint Blur <input id="blur" type="range" min="0" max="16" step="0.5" value="4"><span id="bv">4px</span></label>
+  <label><input id="gray" type="checkbox" checked> Grayscale</label>
+  <label><input id="gridBtn" type="checkbox" checked> Rule of Thirds</label>
+</div>
+<div class="stage">
+  <img id="img" alt="Preview">
+  <div id="grid" class="grid on"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+</div>
+<script>
+const file=document.getElementById('file'),blur=document.getElementById('blur'),
+      gray=document.getElementById('gray'),gridBtn=document.getElementById('gridBtn'),
+      img=document.getElementById('img'),grid=document.getElementById('grid'),bv=document.getElementById('bv');
+function apply(){
+  bv.textContent=blur.value+'px';
+  img.style.filter=`blur(${blur.value}px) grayscale(${gray.checked?1:0})`;
+  grid.classList.toggle('on',gridBtn.checked);
+}
+file.onchange=()=>{if(file.files[0])img.src=URL.createObjectURL(file.files[0]);};
+[blur,gray,gridBtn].forEach(el=>el.oninput=apply);
+apply();
+</script>
+</body></html>
