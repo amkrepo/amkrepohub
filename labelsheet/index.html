@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabelSheet</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  textarea{width:100%;height:110px;border-radius:8px;padding:10px;background:#1e293b;color:#f8fafc;border:1px solid #334155;box-sizing:border-box}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+  .sheet{display:grid;background:#fff;color:#0f172a;padding:12mm;border-radius:8px}
+  .lbl{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;border:1px dashed #94a3b8;word-break:break-word}
+  @media print{body{background:#fff;padding:0}h2,textarea,.bar{display:none}.sheet{padding:0;border-radius:0}}
+</style>
+</head>
+<body>
+<h2>LabelSheet — Printable Label Grid</h2>
+<textarea id="src" placeholder="One label per line...">Box 01 - Cables & Adapters
+Box 02 - Notebooks
+Box 03 - Kitchen Spares
+Box 04 - Winter Gear</textarea>
+<div class="bar">
+  <label>Columns <input id="cols" type="number" min="1" max="5" value="3" style="width:55px"></label>
+  <label>Height (px) <input id="h" type="number" min="50" max="240" value="95" style="width:70px"></label>
+  <label>Font (px) <input id="fs" type="number" min="11" max="28" value="15" style="width:65px"></label>
+  <button onclick="window.print()">Print Sheet</button>
+</div>
+<div id="sheet" class="sheet"></div>
+<script>
+const src=document.getElementById('src'),cols=document.getElementById('cols'),
+      h=document.getElementById('h'),fs=document.getElementById('fs'),sheet=document.getElementById('sheet');
+function draw(){
+  const c=Math.max(1,parseInt(cols.value)||3);
+  sheet.style.gridTemplateColumns=`repeat(${c},1fr)`;
+  const lines=src.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  sheet.innerHTML=lines.map(t=>`<div class="lbl" style="height:${h.value}px;font-size:${fs.value}px">${t.replace(/</g,'&lt;')}</div>`).join('');
+}
+[src,cols,h,fs].forEach(e=>e.oninput=draw);
+draw();
+</script>
+</body></html>
