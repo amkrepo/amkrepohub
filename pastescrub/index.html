@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PasteScrub</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  textarea{width:100%;height:260px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:12px;box-sizing:border-box;font-family:ui-monospace,monospace}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin-top:10px}
+</style>
+</head>
+<body>
+<h2>PasteScrub — Placeholder Redactor</h2>
+<div class="grid">
+  <div><label>Raw Input</label><textarea id="inp" placeholder="Paste text with emails, phones, IPs, or URLs..."></textarea></div>
+  <div><label>Scrubbed Output</label><textarea id="out" readonly></textarea></div>
+</div>
+<button id="copy">Copy Scrubbed Text</button>
+<script>
+const inp=document.getElementById('inp'),out=document.getElementById('out');
+const rules=[
+  ['EMAIL',/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g],
+  ['URL',/https?:\/\/[^\s<>"']+/g],
+  ['IP',/\b(?:\d{1,3}\.){3}\d{1,3}\b/g],
+  ['PHONE',/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,3}\d{2,4}\b/g]
+];
+function scrub(){
+  let txt=inp.value;
+  rules.forEach(([tag,rx])=>{
+    let n=0;const seen=new Map();
+    txt=txt.replace(rx,m=>{
+      if(!seen.has(m))seen.set(m,++n);
+      return `[${tag}_${seen.get(m)}]`;
+    });
+  });
+  out.value=txt;
+}
+inp.oninput=scrub;
+document.getElementById('copy').onclick=()=>navigator.clipboard.writeText(out.value);
+</script>
+</body></html>
