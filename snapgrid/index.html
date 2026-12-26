@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SnapGrid</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#1e293b;padding:12px;border-radius:10px;margin-bottom:16px}
+  label{font-size:13px;display:flex;align-items:center;gap:6px}
+  input[type=range]{width:90px}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+  canvas{max-width:100%;background:#fff;border-radius:8px;display:block}
+</style>
+</head>
+<body>
+<h2>SnapGrid — Screenshot Tiler</h2>
+<div class="bar">
+  <input id="files" type="file" accept="image/*" multiple>
+  <label>Cols <input id="cols" type="number" min="1" max="6" value="2" style="width:52px"></label>
+  <label>Top Crop % <input id="topC" type="range" min="0" max="25" value="6"><span id="topV">6%</span></label>
+  <label>Bot Crop % <input id="botC" type="range" min="0" max="25" value="6"><span id="botV">6%</span></label>
+  <label>Gap px <input id="gap" type="number" min="0" max="60" value="12" style="width:60px"></label>
+  <button id="dl">Download PNG</button>
+  <button onclick="window.print()">Print</button>
+</div>
+<canvas id="out" width="1200" height="400"></canvas>
+<script>
+const filesEl=document.getElementById('files'),colsEl=document.getElementById('cols'),
+      topEl=document.getElementById('topC'),botEl=document.getElementById('botC'),gapEl=document.getElementById('gap'),
+      canvas=document.getElementById('out'),ctx=canvas.getContext('2d');
+let imgs=[];
+topEl.oninput=()=>{document.getElementById('topV').textContent=topEl.value+'%';render();};
+botEl.oninput=()=>{document.getElementById('botV').textContent=botEl.value+'%';render();};
+[colsEl,gapEl].forEach(e=>e.oninput=render);
+filesEl.onchange=async()=>{
+  imgs=await Promise.all([...filesEl.files].map(f=>new Promise(res=>{
+    const im=new Image();im.onload=()=>res(im);im.src=URL.createObjectURL(f);
+  })));
+  render();
+};
+function render(){
+  const cols=Math.max(1,parseInt(colsEl.value)||2),gap=Math.max(0,parseInt(gapEl.value)||0);
+  const tR=topEl.value/100,bR=botEl.value/100,cellW=360;
+  if(!imgs.length){canvas.width=900;canvas.height=200;ctx.fillStyle='#1e293b';ctx.fillRect(0,0,900,200);ctx.fillStyle='#94a3b8';ctx.fillText('Select screenshots to tile',24,40);return;}
+  const cropped=imgs.map(im=>{
+    const sy=im.height*tR,sh=Math.max(10,im.height*(1-tR-bR));
+    return {im,sx:0,sy,sw:im.width,sh,dh:cellW*(sh/im.width)};
+  });
+  const rows=Math.ceil(cropped.length/cols);
+  const rowH=Array.from({length:rows},(_,r)=>Math.max(...cropped.slice(r*cols,r*cols+cols).map(c=>c.dh)));
+  canvas.width=cols*cellW+(cols+1)*gap;
+  canvas.height=rowH.reduce((a,b)=>a+b,0)+(rows+1)*gap;
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  cropped.forEach((c,i)=>{
+    const r=Math.floor(i/cols),col=i%cols;
+    const x=gap+col*(cellW+gap),y=gap+rowH.slice(0,r).reduce((a,b)=>a+b,0)+r*gap;
+    ctx.drawImage(c.im,c.sx,c.sy,c.sw,c.sh,x,y,cellW,c.dh);
+  });
+}
+document.getElementById('dl').onclick=()=>{const a=document.createElement('a');a.download='snapgrid.png';a.href=canvas.toDataURL();a.click();};
+render();
+</script>
+</body></html>
