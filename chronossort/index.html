@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChronosSort</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#1e293b;padding:12px;border-radius:10px;margin-bottom:16px}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+  table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:8px;overflow:hidden}
+  th,td{padding:8px 12px;border-bottom:1px solid #334155;text-align:left;font-size:14px}
+</style>
+</head>
+<body>
+<h2>ChronosSort — Timestamp Offset & Sequence Planner</h2>
+<div class="bar">
+  <input id="files" type="file" accept="image/*" multiple>
+  <label>Clock Offset (hours) <input id="offset" type="number" step="0.5" value="0" style="width:75px"></label>
+  <button id="csv">Export Order CSV</button>
+</div>
+<table><thead><tr><th>#</th><th>Original Name</th><th>Adjusted Time</th><th>Suggested Name</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const filesEl=document.getElementById('files'),offsetEl=document.getElementById('offset'),rowsEl=document.getElementById('rows');
+let items=[];
+filesEl.onchange=()=>{items=[...filesEl.files].map(f=>({name:f.name,ts:f.lastModified||Date.now()}));render();};
+offsetEl.oninput=render;
+function sorted(){
+  const ms=(parseFloat(offsetEl.value)||0)*3600000;
+  return items.map(it=>({...it,adj:it.ts+ms})).sort((a,b)=>a.adj-b.adj).map((it,i)=>{
+    const ext=it.name.includes('.')?'.'+it.name.split('.').pop():'';
+    const base=it.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,24);
+    return {...it,idx:i+1,newName:`${String(i+1).padStart(3,'0')}_${base}${ext}`};
+  });
+}
+function render(){
+  const list=sorted();
+  rowsEl.innerHTML=list.map(x=>`<tr><td>${x.idx}</td><td>${x.name}</td><td>${new Date(x.adj).toLocaleString()}</td><td><code>${x.newName}</code></td></tr>`).join('');
+}
+document.getElementById('csv').onclick=()=>{
+  const list=sorted();
+  const csv=['index,original,adjusted_iso,suggested_name',...list.map(x=>`${x.idx},"${x.name}","${new Date(x.adj).toISOString()}","${x.newName}"`)].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='chronos_order.csv';a.click();
+};
+</script>
+</body></html>
