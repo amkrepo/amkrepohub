@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WipeDiff</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#1e293b;padding:12px;border-radius:10px;margin-bottom:16px}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+  canvas{max-width:100%;border-radius:8px;background:#1e293b;display:block}
+</style>
+</head>
+<body>
+<h2>WipeDiff — Visual Image Comparison</h2>
+<div class="bar">
+  <label>Before <input id="a" type="file" accept="image/*"></label>
+  <label>After <input id="b" type="file" accept="image/*"></label>
+  <label>Wipe <input id="wipe" type="range" min="0" max="100" value="50"></label>
+  <button id="diffBtn">Highlight Diffs</button>
+</div>
+<canvas id="c" width="900" height="500"></canvas>
+<script>
+const aIn=document.getElementById('a'),bIn=document.getElementById('b'),wipe=document.getElementById('wipe'),
+      diffBtn=document.getElementById('diffBtn'),c=document.getElementById('c'),ctx=c.getContext('2d');
+let imA=null,imB=null,diffMode=false;
+function load(inp,cb){inp.onchange=()=>{if(!inp.files[0])return;const im=new Image();im.onload=()=>{cb(im);draw();};im.src=URL.createObjectURL(inp.files[0]);};}
+load(aIn,im=>imA=im);load(bIn,im=>imB=im);
+wipe.oninput=()=>{diffMode=false;draw();};
+diffBtn.onclick=()=>{diffMode=!diffMode;draw();};
+function draw(){
+  if(!imA&&!imB)return;
+  const w=Math.max(imA?imA.width:0,imB?imB.width:0,300),h=Math.max(imA?imA.height:0,imB?imB.height:0,200);
+  c.width=Math.min(w,1100);c.height=Math.round(c.width*(h/w));
+  ctx.clearRect(0,0,c.width,c.height);
+  if(imA)ctx.drawImage(imA,0,0,c.width,c.height);
+  if(!imB)return;
+  if(diffMode&&imA){
+    const dA=ctx.getImageData(0,0,c.width,c.height);
+    const tmp=document.createElement('canvas');tmp.width=c.width;tmp.height=c.height;
+    const tctx=tmp.getContext('2d');tctx.drawImage(imB,0,0,c.width,c.height);
+    const dB=tctx.getImageData(0,0,c.width,c.height);
+    for(let i=0;i<dA.data.length;i+=4){
+      const delta=Math.abs(dA.data[i]-dB.data[i])+Math.abs(dA.data[i+1]-dB.data[i+1])+Math.abs(dA.data[i+2]-dB.data[i+2]);
+      if(delta>24){dA.data[i]=248;dA.data[i+1]=113;dA.data[i+2]=113;dA.data[i+3]=255;}
+      else dA.data[i+3]=70;
+    }
+    ctx.putImageData(dA,0,0);
+  } else {
+    const split=Math.round(c.width*(wipe.value/100));
+    ctx.save();ctx.beginPath();ctx.rect(split,0,c.width-split,c.height);ctx.clip();
+    ctx.drawImage(imB,0,0,c.width,c.height);ctx.restore();
+    ctx.fillStyle='#38bdf8';ctx.fillRect(split-1,0,2,c.height);
+  }
+}
+</script>
+</body></html>
