@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CardDeck</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  textarea{width:100%;height:110px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:10px;box-sizing:border-box}
+  button{background:#38bdf8;color:#0f172a;border:0;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin:10px 6px 10px 0}
+  .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;min-height:105px;cursor:pointer}
+  .tag{font-size:11px;text-transform:uppercase;color:#38bdf8;margin-bottom:6px}
+  @media print{body{background:#fff;color:#000}h2,textarea,button{display:none}.card{background:#fff;color:#000;border:1px solid #000}}
+</style>
+</head>
+<body>
+<h2>CardDeck — Notes to Flashcards</h2>
+<textarea id="inp">Photosynthesis : Process plants use to convert light into chemical energy
+Latency : Time delay between a request and response
+HTTP 404 : Requested resource was not found</textarea>
+<button id="flipAll">Toggle All Answers</button>
+<button onclick="window.print()">Print Cards</button>
+<div id="deck" class="deck"></div>
+<script>
+const inp=document.getElementById('inp'),deck=document.getElementById('deck');
+let showAll=false;
+function parse(){
+  const cards=inp.value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const m=l.match(/^(.+?)\s*(?::|\s-\s)\s*(.+)$/);
+    return m?{q:m[1],a:m[2]}:{q:l,a:'(No answer split found)'};
+  });
+  deck.innerHTML=cards.map((c,i)=>`<div class="card" data-i="${i}"><div class="tag">Front</div><div>${esc(c.q)}</div><div class="ans" style="display:${showAll?'block':'none'};margin-top:10px;padding-top:8px;border-top:1px solid #334155;color:#bae6fd">${esc(c.a)}</div></div>`).join('');
+  deck.querySelectorAll('.card').forEach(el=>el.onclick=()=>{const a=el.querySelector('.ans');a.style.display=a.style.display==='none'?'block':'none';});
+}
+function esc(s){return s.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+document.getElementById('flipAll').onclick=()=>{showAll=!showAll;parse();};
+inp.oninput=parse;
+parse();
+</script>
+</body></html>
