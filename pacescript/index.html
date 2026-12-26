@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaceScript</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
+  textarea{width:100%;height:150px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:12px;box-sizing:border-box}
+  .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0}
+  .card{background:#1e293b;padding:14px;border-radius:8px;white-space:pre-wrap;line-height:1.6}
+</style>
+</head>
+<body>
+<h2>PaceScript — Speech Pacing & Pause Markers</h2>
+<textarea id="txt" placeholder="Paste your script or talking points..."></textarea>
+<div class="bar">
+  <label>Pace (WPM) <input id="wpm" type="number" min="70" max="240" value="135" style="width:70px"></label>
+  <label>Pause every N sentences <input id="every" type="number" min="1" max="8" value="2" style="width:60px"></label>
+  <span id="stats">0 words • ~0:00</span>
+</div>
+<div id="preview" class="card"></div>
+<script>
+const txt=document.getElementById('txt'),wpm=document.getElementById('wpm'),every=document.getElementById('every'),
+      stats=document.getElementById('stats'),preview=document.getElementById('preview');
+function run(){
+  const raw=txt.value.trim();
+  const words=raw?raw.split(/\s+/).length:0;
+  const pace=Math.max(50,parseInt(wpm.value)||135);
+  const secs=Math.round((words/pace)*60);
+  stats.textContent=`${words} words • ~${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
+  const n=Math.max(1,parseInt(every.value)||2);
+  let count=0;
+  preview.textContent=raw.replace(/([.!?]+)(\s+|$)/g,(m,p,sp)=>{
+    count++;
+    return p+(count%n===0?' [PAUSE]':'')+sp;
+  });
+}
+[txt,wpm,every].forEach(e=>e.oninput=run);
+run();
+</script>
+</body></html>
