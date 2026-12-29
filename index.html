@@ -1,29 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="data:,">
   <title>LocalTools Hub — Free Browser Utilities</title>
   <style>
-    :root { --bg:#0b0d10; --surface:#13171d; --border:#252c38; --text:#e8ecf1; --muted:#8b95a5; --accent:#4f8cff; }
+    :root { --bg:#0b0d10; --surface:#13171d; --surface-2:#1a2029; --border:#252c38; --text:#e8ecf1; --muted:#8b95a5; --accent:#4f8cff; --ok:#3ddc97; }
+    html[data-theme="light"] { --bg:#f4f6f9; --surface:#ffffff; --surface-2:#eef2f6; --border:#d7dee8; --text:#14181f; --muted:#596577; --accent:#2563eb; --ok:#059669; }
     * { box-sizing:border-box; }
-    html, body { margin:0; min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; background:var(--bg); color:var(--text); }
+    html, body { margin:0; min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; background:var(--bg); color:var(--text); transition:background .2s,color .2s; }
     body { min-height:100vh; }
     .hub { max-width:1000px; margin:auto; padding:32px 20px 72px; }
     .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:22px; }
-    .badge { color:#3ddc97; border:1px solid rgba(61,220,151,.28); background:rgba(61,220,151,.12); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; }
+    .badge { color:var(--ok); border:1px solid color-mix(in srgb,var(--ok) 28%,transparent); background:color-mix(in srgb,var(--ok) 12%,transparent); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; }
+    .theme-btn { border:1px solid var(--border); border-radius:9px; background:transparent; color:var(--muted); padding:9px 12px; cursor:pointer; font:700 13px inherit; }
+    .theme-btn:hover { color:var(--text); border-color:var(--accent); }
     header { text-align:center; margin-bottom:26px; }
     h1 { margin:0 0 8px; font-size:34px; }
     header p { max-width:640px; margin:auto; color:var(--muted); }
+    .toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+    .search { flex:1; min-width:220px; height:40px; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); padding:0 12px; font:14px inherit; }
+    .search:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent); }
+    .filters { display:flex; gap:6px; flex-wrap:wrap; }
+    .filter { height:36px; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--muted); padding:0 11px; cursor:pointer; font:700 12.5px inherit; }
+    .filter:hover { color:var(--text); }
+    .filter.active { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 35%,var(--border)); background:color-mix(in srgb,var(--accent) 14%,transparent); }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; }
-    .card { min-height:112px; display:flex; align-items:center; gap:14px; text-align:left; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; cursor:pointer; font:inherit; }
-    .card:hover { border-color:var(--accent); transform:translateY(-2px); }
-    .icon { width:42px; height:42px; flex:none; display:grid; place-items:center; border:1px solid var(--border); border-radius:10px; background:#1a2029; font-size:20px; }
-    .card-text { display:flex; flex-direction:column; min-width:0; }
+    .card { min-height:128px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; cursor:pointer; font:inherit; transition:border-color .18s,transform .15s,box-shadow .18s; }
+    .card:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 8%,transparent); }
+    .card-top { width:100%; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .icon { width:42px; height:42px; flex:none; display:grid; place-items:center; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); font-size:20px; }
+    .category { border:1px solid var(--border); border-radius:999px; background:var(--surface-2); color:var(--muted); padding:3px 9px; font-size:11.5px; font-weight:700; }
+    .card-text { display:flex; flex-direction:column; width:100%; min-width:0; }
     .card-text strong { font-size:18px; }
-    .card-text small { color:var(--muted); margin-top:4px; }
-    .arrow { margin-left:auto; color:var(--accent); font-weight:700; white-space:nowrap; }
+    .card-text small { color:var(--muted); margin-top:5px; line-height:1.45; }
+    .empty { display:none; text-align:center; margin-top:12px; padding:36px 20px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--muted); }
     footer { text-align:center; margin-top:36px; color:var(--muted); font-size:12.5px; }
     .viewer { display:none; position:fixed; inset:0; z-index:10; background:#fff; }
     .viewer.open { display:block; }
@@ -35,73 +47,75 @@
 </head>
 <body>
   <main class="hub" id="hub">
-    <div class="topbar"><div class="badge">● 100% Local · Free · No Uploads</div></div>
+    <div class="topbar">
+      <div class="badge">● 100% Local · Free · No Uploads</div>
+      <button class="theme-btn" id="themeBtn" type="button">☀️ Light Mode</button>
+    </div>
     <header>
       <h1>LocalTools Hub</h1>
       <p>Free, browser-based utilities with no paywalls, watermarks, or server uploads.</p>
     </header>
+    <div class="toolbar">
+      <input class="search" id="searchInput" type="search" placeholder="Search tools…" aria-label="Search tools">
+      <div class="filters" id="filters">
+        <button class="filter active" type="button" data-category="all">All</button>
+        <button class="filter" type="button" data-category="privacy">Privacy</button>
+        <button class="filter" type="button" data-category="pdf">PDF</button>
+        <button class="filter" type="button" data-category="images">Images</button>
+        <button class="filter" type="button" data-category="productivity">Productivity</button>
+      </div>
+    </div>
     <div class="grid">
-        <button class="card" type="button" data-tool="cleanmeta">
-          <span class="icon">🧼</span>
-          <span class="card-text"><strong>CleanMeta</strong><small>Privacy & Metadata</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="cleanmeta" data-category="privacy" data-description="inspect edit strip metadata gps zip">
+          <span class="card-top"><span class="icon">🧼</span><span class="category">Privacy & Metadata</span></span>
+          <span class="card-text"><strong>CleanMeta</strong><small>Inspect, edit, and strip file metadata locally.</small></span>
         </button>
-        <button class="card" type="button" data-tool="pdfbox">
-          <span class="icon">📄</span>
-          <span class="card-text"><strong>PDFBox</strong><small>PDF Toolkit</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="pdfbox" data-category="pdf" data-description="merge reorder rotate extract text pdf">
+          <span class="card-top"><span class="icon">📄</span><span class="category">PDF Toolkit</span></span>
+          <span class="card-text"><strong>PDFBox</strong><small>Merge, reorder, rotate, extract, and convert PDFs.</small></span>
         </button>
-        <button class="card" type="button" data-tool="shrinkit">
-          <span class="icon">🗜️</span>
-          <span class="card-text"><strong>ShrinkIt</strong><small>Image Compressor</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="shrinkit" data-category="images" data-description="compress resize convert jpeg png webp heic">
+          <span class="card-top"><span class="icon">🗜️</span><span class="category">Image Compressor</span></span>
+          <span class="card-text"><strong>ShrinkIt</strong><small>Compress, resize, and convert images in batches.</small></span>
         </button>
-        <button class="card" type="button" data-tool="carddeck">
-          <span class="icon">🃏</span>
-          <span class="card-text"><strong>CardDeck</strong><small>Study Tool</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="carddeck" data-category="productivity" data-description="flashcards notes study print">
+          <span class="card-top"><span class="icon">🃏</span><span class="category">Study Tool</span></span>
+          <span class="card-text"><strong>CardDeck</strong><small>Turn notes into interactive, printable flashcards.</small></span>
         </button>
-        <button class="card" type="button" data-tool="chronossort">
-          <span class="icon">🕒</span>
-          <span class="card-text"><strong>ChronosSort</strong><small>File Organizer</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="chronossort" data-category="productivity" data-description="timestamps sequence files csv image">
+          <span class="card-top"><span class="icon">🕒</span><span class="category">File Organizer</span></span>
+          <span class="card-text"><strong>ChronosSort</strong><small>Adjust timestamps and plan chronological filenames.</small></span>
         </button>
-        <button class="card" type="button" data-tool="gremlinhunt">
-          <span class="icon">🔎</span>
-          <span class="card-text"><strong>GremlinHunt</strong><small>Text Inspector</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="gremlinhunt" data-category="privacy" data-description="unicode hidden characters text inspector">
+          <span class="card-top"><span class="icon">🔎</span><span class="category">Text Inspector</span></span>
+          <span class="card-text"><strong>GremlinHunt</strong><small>Find hidden Unicode and suspicious formatting.</small></span>
         </button>
-        <button class="card" type="button" data-tool="labelsheet">
-          <span class="icon">🏷️</span>
-          <span class="card-text"><strong>LabelSheet</strong><small>Label Printer</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="labelsheet" data-category="productivity" data-description="labels printable grid paper">
+          <span class="card-top"><span class="icon">🏷️</span><span class="category">Label Printer</span></span>
+          <span class="card-text"><strong>LabelSheet</strong><small>Create configurable grids of printable labels.</small></span>
         </button>
-        <button class="card" type="button" data-tool="pacescript">
-          <span class="icon">🎙️</span>
-          <span class="card-text"><strong>PaceScript</strong><small>Speech Tool</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="pacescript" data-category="productivity" data-description="speech script pace wpm pause">
+          <span class="card-top"><span class="icon">🎙️</span><span class="category">Speech Tool</span></span>
+          <span class="card-text"><strong>PaceScript</strong><small>Calculate speaking time and add pause markers.</small></span>
         </button>
-        <button class="card" type="button" data-tool="pastescrub">
-          <span class="icon">🧽</span>
-          <span class="card-text"><strong>PasteScrub</strong><small>Text Redactor</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="pastescrub" data-category="privacy" data-description="redact placeholder text privacy names">
+          <span class="card-top"><span class="icon">🧽</span><span class="category">Text Redactor</span></span>
+          <span class="card-text"><strong>PasteScrub</strong><small>Replace names and values with safe placeholders.</small></span>
         </button>
-        <button class="card" type="button" data-tool="snapgrid">
-          <span class="icon">🖼️</span>
-          <span class="card-text"><strong>SnapGrid</strong><small>Screenshot Tool</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="snapgrid" data-category="images" data-description="screenshots tile grid crop png">
+          <span class="card-top"><span class="icon">🖼️</span><span class="category">Screenshot Tool</span></span>
+          <span class="card-text"><strong>SnapGrid</strong><small>Tile screenshots into a cropped image grid.</small></span>
         </button>
-        <button class="card" type="button" data-tool="squintcheck">
-          <span class="icon">👀</span>
-          <span class="card-text"><strong>SquintCheck</strong><small>Visual Tester</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="squintcheck" data-category="images" data-description="visual hierarchy blur contrast image">
+          <span class="card-top"><span class="icon">👀</span><span class="category">Visual Tester</span></span>
+          <span class="card-text"><strong>SquintCheck</strong><small>Test visual hierarchy through blur and resolution.</small></span>
         </button>
-        <button class="card" type="button" data-tool="wipediff">
-          <span class="icon">◫</span>
-          <span class="card-text"><strong>WipeDiff</strong><small>Image Comparison</small></span>
-          <span class="arrow">Open →</span>
+        <button class="card" type="button" data-tool="wipediff" data-category="images" data-description="compare before after wipe differences">
+          <span class="card-top"><span class="icon">◫</span><span class="category">Image Comparison</span></span>
+          <span class="card-text"><strong>WipeDiff</strong><small>Compare images with a wipe and pixel highlighting.</small></span>
         </button>
     </div>
+    <div class="empty" id="emptyState">No matching tools found.</div>
     <footer>All utilities are embedded in this file and run locally in your browser.</footer>
   </main>
 
@@ -3640,8 +3654,43 @@ function draw(){
     const viewer = document.getElementById('viewer');
     const frame = document.getElementById('appFrame');
     const title = document.getElementById('viewerTitle');
+    const searchInput = document.getElementById('searchInput');
+    const filters = document.getElementById('filters');
+    const emptyState = document.getElementById('emptyState');
+    const cards = [...document.querySelectorAll('.card[data-tool]')];
+    const themeBtn = document.getElementById('themeBtn');
+    let activeCategory = 'all';
 
-    document.querySelectorAll('.card[data-tool]').forEach((card) => {
+    function filterCards() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const matchesCategory = activeCategory === 'all' || card.dataset.category === activeCategory;
+        const text = `${card.textContent} ${card.dataset.description || ''}`.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        card.hidden = !(matchesCategory && matchesQuery);
+        if (!card.hidden) visibleCount++;
+      });
+      emptyState.style.display = visibleCount ? 'none' : 'block';
+    }
+
+    searchInput.addEventListener('input', filterCards);
+    filters.addEventListener('click', (event) => {
+      const button = event.target.closest('.filter');
+      if (!button) return;
+      filters.querySelectorAll('.filter').forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      activeCategory = button.dataset.category;
+      filterCards();
+    });
+
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      themeBtn.textContent = next === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+    });
+
+    cards.forEach((card) => {
       card.addEventListener('click', () => {
         const slug = card.dataset.tool;
         const template = document.getElementById(`app-${slug}`);
